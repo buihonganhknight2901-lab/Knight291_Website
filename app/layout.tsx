@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import "./components.css";
-import "./minimal.css";
 
 export const metadata: Metadata = {
-  title: "Tên của bạn — Creative Developer",
+  title: "Bùi Hồng Anh — Robotics & Vision AI",
   description:
-    "Portfolio cá nhân tối giản dạng sách 3D: kinh nghiệm, kỹ năng, dự án và thông tin liên hệ.",
+    "Không gian cá nhân của Bùi Hồng Anh — Robotics Teacher tại mindX và Vision AI Engineer tại Tân Hưng Hà.",
   openGraph: {
-    title: "Tên của bạn — Creative Developer",
-    description: "Portfolio tối giản, rõ ràng và có chiều sâu.",
+    title: "Bùi Hồng Anh — Robotics & Vision AI",
+    description:
+      "Mình dạy robot chuyển động. Mình dạy máy tính nhìn.",
     type: "website",
   },
 };
@@ -25,7 +24,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
           rel="stylesheet"
         />
         <link
