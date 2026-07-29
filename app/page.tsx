@@ -92,18 +92,9 @@ const journey = [
     role: "Robotics Teacher",
     company: "mindX Technology School",
     text: "Dạy robot chuyển động và giúp học viên bớt sợ những dòng lỗi màu đỏ trên màn hình.",
-    image: "robotics-3.jpg",
-    alt: "Một học viên mindX giới thiệu robot vừa hoàn thiện",
+    image: "mindx.jpg",
+    alt: "Nhận diện thương hiệu mindX Technology School",
     tone: "robotics",
-  },
-  {
-    period: "2025",
-    role: "Thực tập sinh kỹ thuật",
-    company: "Công ty TNHH Kỹ thuật & Công nghệ Hoàng Mai",
-    text: "Làm quen với điện, tín hiệu và môi trường công trường, nơi mọi thứ cần đúng cả trên bản vẽ lẫn ngoài thực tế.",
-    image: "",
-    alt: "",
-    tone: "neutral",
   },
   {
     period: "2022–2024",
@@ -501,13 +492,15 @@ export default function Home() {
             <article>
               <i className="bx bx-graduation" aria-hidden="true" />
               <span>Đang học Thạc sĩ</span>
-              <strong>Đại học Bách khoa Hà Nội</strong>
+              <strong>Đại học Bách Khoa Hà Nội</strong>
             </article>
-            <article>
+            <article className="work-fact">
               <i className="bx bx-briefcase-alt-2" aria-hidden="true" />
               <span>Đang làm</span>
-              <strong>Machine Vision Engineer</strong>
-              <small>Robotics Teacher</small>
+              <div className="work-roles">
+                <strong>Machine Vision Engineer</strong>
+                <strong>Robotics Teacher</strong>
+              </div>
             </article>
             <article className="language-fact">
               <i className="bx bx-message-rounded-dots" aria-hidden="true" />
@@ -869,13 +862,10 @@ export default function Home() {
             <span className="section-number">08 / Ngoài công việc</span>
             <h2>Ngoài code ra thì sao?</h2>
             <p>
-              Mình thích đọc, học ngoại ngữ và lưu lại những ý tưởng vụn vặt mà
-              có thể một ngày nào đó sẽ trở thành dự án.
-            </p>
-            <p>
-              Mình vẫn đang học cách trở thành một kỹ sư tốt hơn, một người
-              hướng dẫn dễ hiểu hơn và một người biết cân bằng giữa công việc
-              với cuộc sống.
+              Mình vẫn đang hoàn thiện bản thân mỗi ngày — không chỉ để trở
+              thành một kỹ sư vững vàng hơn, mà còn là một người hướng dẫn dễ
+              hiểu và một người biết sống trọn vẹn hơn với những điều mình lựa
+              chọn.
             </p>
             <p>
               Website này không phải nơi để chứng minh rằng mình đã biết mọi
@@ -886,7 +876,10 @@ export default function Home() {
               <li>Những thứ mình từng thử.</li>
               <li>Và phiên bản mình đang dần trở thành.</li>
             </ul>
-            <div className="signature">Hồng Anh — vẫn đang build.</div>
+            <div className="signature">
+              Hãy trở thành một phiên bản toàn diện của mình hơn nữa nhé ^^ —
+              Hồng Anh.
+            </div>
           </div>
         </section>
 
