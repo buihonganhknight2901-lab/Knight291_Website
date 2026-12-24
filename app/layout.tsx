@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   ),
   title: "Bùi Hồng Anh — Machine Vision & Robotics",
   description:
-    "Không gian cá nhân của Bùi Hồng Anh — Machine Vision Engineer, Robotics Teacher và một kỹ sư vẫn đang build.",
+    "Không gian cá nhân của Bùi Hồng Anh.",
   openGraph: {
     title: "Bùi Hồng Anh — Machine Vision & Robotics",
     description:
