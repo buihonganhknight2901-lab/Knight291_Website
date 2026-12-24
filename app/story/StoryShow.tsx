@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CHAPTERS, END, FLASHES, LAST_LINES, PHOTOS, TEXT_AT, TEXT_FONT, VIDEO, createShow, ease, focusAt } from "./engine";
 import { CARDS, SUB_FONT, TITLE_FONT, buildBlocks, lettersAt, type Block } from "./words";
+import { createParticles, drawBoxes, drawCard, turn } from "./fx";
 import "./story.css";
 
 // đường dẫn tương đối: chạy đúng cả ở máy lẫn GitHub Pages
@@ -18,6 +19,9 @@ const spoken = CARDS.map((c) => c.lines.map((l) => l.text).join(" "));
 export default function StoryShow() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const sparks = useRef<HTMLCanvasElement>(null);
+  const pointer = useRef(0);
+  const [inApp, setInApp] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const ending = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLParagraphElement>(null);
@@ -34,7 +38,6 @@ export default function StoryShow() {
     setPaused(false);
     const a = audio.current;
     if (a) { a.currentTime = 0; a.volume = 0.75; a.play().catch(() => {}); }
-    video.current?.load();
   };
 
   const toggle = useCallback(() => {
@@ -54,6 +57,9 @@ export default function StoryShow() {
     // tệp có thể tải xong trước khi React gắn sự kiện
     if (el && el.readyState > 0) setMusic(true);
   }, []);
+
+  // trình duyệt nằm trong Facebook, Instagram, Zalo: gợi ý mở ngoài cho mượt
+  useEffect(() => { setInApp(/FBAN|FBAV|FB_IAB|Instagram|Zalo/i.test(navigator.userAgent)); }, []);
 
   useEffect(() => {
     if (!started) return;
@@ -79,6 +85,12 @@ export default function StoryShow() {
     const g = cv?.getContext("2d");
     if (!cv || !g) return;
     let show = createShow();
+    const phone = window.matchMedia("(pointer: coarse)").matches;
+    const inside = /FBAN|FBAV|FB_IAB|Instagram|Zalo/i.test(navigator.userAgent);
+    const particles = sparks.current ? createParticles(sparks.current, inside ? 20 : phone ? 32 : 72) : null;
+    const onMove = (e: PointerEvent) => { pointer.current = e.clientX / window.innerWidth - 0.5; };
+    window.addEventListener("pointermove", onMove);
+    let loading = false;
     let blocks = buildBlocks();
     const born = performance.now();
     let alive = true;
@@ -172,6 +184,8 @@ export default function StoryShow() {
       const v = video.current;
       const va = ease((t - 11.6) / 0.7) * (1 - ease((t - 21) / 0.5));
       if (v) {
+        // chỉ tải video khi sắp tới đoạn demo, trang mở nhanh hơn
+        if (!loading && t > 4 && c.playing) { loading = true; v.load(); }
         if (va > 0) {
           const want = Math.min(CLIP_TO, CLIP_FROM + Math.max(0, t - CLIP_AT));
           if (Math.abs(v.currentTime - want) > 0.4 && !v.seeking) v.currentTime = want;
@@ -207,18 +221,23 @@ export default function StoryShow() {
         // cắt giữa để khớp khung mà không méo
         const k = Math.max(to.w / im.naturalWidth, to.h / im.naturalHeight);
         const sw = to.w / k, sh = to.h / k, pad = Math.max(3, 6 * s);
+        const come = ease((t - t0) / 1.1);
+        const angle = (1 - come) * (i % 2 ? -1.35 : 1.35) + Math.sin(t * 0.9 + i * 2) * 0.16 + pointer.current * 0.35;
+        const lift = { x: to.x, y: to.y + (1 - come) * 60 + Math.sin(t * 1.3 + i) * 4, w: to.w, h: to.h };
         g.globalAlpha = a;
-        g.fillStyle = "#fff";
-        g.fillRect(to.x - pad, to.y - pad, to.w + 2 * pad, to.h + 2 * pad);
-        g.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, to.x, to.y, to.w, to.h);
-        g.globalAlpha = a * 0.75 * Math.exp(-Math.max(t - t0, 0) * 3.5);
-        g.fillRect(to.x, to.y, to.w, to.h);
+        g.shadowColor = "rgba(120,170,255,.75)";
+        g.shadowBlur = 26;
+        drawCard(g, im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, lift, angle, pad);
+        g.shadowBlur = 0;
       });
 
       // drone, vệt bay và bóng sáng trên mặt đất
       g.globalCompositeOperation = "lighter";
-      const before = show(Math.max(0, t - 0.07));
-      const drones = show(t);
+      const view = { X, Y, s, W, H };
+      const yaw = t < TEXT_AT ? Math.sin(t * 0.55) * 0.2 + pointer.current * 0.5 : 0;
+      const before = turn(show(Math.max(0, t - 0.07)), cx, yaw);
+      const drones = turn(show(t), cx, yaw);
+      particles?.(drones, before, view, t, now / 1000, yaw);
       for (let i = 0; i < drones.length; i++) {
         const d = drones[i], q = before[i];
         const k = 18 / d.z, x = X(d.x), y = Y(d.y), lit = Math.min(1, d.lit);
@@ -247,6 +266,8 @@ export default function StoryShow() {
         }
       }
 
+      drawBoxes(g, t, drones, view);
+      g.globalCompositeOperation = "lighter";
       if (t > END) {
         g.fillStyle = "#cfd8ef";
         for (let i = 0; i < 180; i++) {
@@ -304,19 +325,20 @@ export default function StoryShow() {
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
-    return () => { alive = false; cancelAnimationFrame(frame); window.removeEventListener("resize", resize); };
+    return () => { alive = false; cancelAnimationFrame(frame); window.removeEventListener("resize", resize); window.removeEventListener("pointermove", onMove); };
   }, []);
 
   return (
-    <main lang="en" className="story">
+    <main lang="vi" className="story">
       <link rel="stylesheet" precedence="default" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&display=swap" />
       <canvas
         ref={canvas}
-        aria-label="A drone show telling the story of Bùi Hồng Anh"
+        aria-label="Màn trình diễn drone kể chuyện về Bùi Hồng Anh"
         onPointerDown={() => { if (started) clock.current.rewind = true; }}
         onContextMenu={(e) => e.preventDefault()}
       />
-      <video ref={video} src="fall-detection-demo.mp4" muted playsInline preload="auto" hidden />
+      <canvas ref={sparks} className="story-sparks" aria-hidden="true" />
+      <video ref={video} src="fall-detection-demo.mp4" muted playsInline preload="none" hidden />
       <audio ref={audio} muted={muted} preload="auto" onLoadedMetadata={() => setMusic(true)}>
         <source src="nhac.mp3" type="audio/mpeg" />
         {/* tệp mp4 cũng được: chỉ phát phần tiếng */}
@@ -326,11 +348,13 @@ export default function StoryShow() {
       <header className="story-top">
         <b>Bùi Hồng Anh</b>
         <nav>
-          {started && <button type="button" onClick={toggle}>{paused ? "Play" : "Pause"}</button>}
-          {music && <button type="button" onClick={() => setMuted((m) => !m)} aria-pressed={!muted}>{muted ? "Sound on" : "Sound off"}</button>}
-          <Link href="/ho-so/">Full profile</Link>
+          {started && <button type="button" onClick={toggle}>{paused ? "Tiếp tục" : "Tạm dừng"}</button>}
+          {music && <button type="button" onClick={() => setMuted((m) => !m)} aria-pressed={!muted}>{muted ? "Bật tiếng" : "Tắt tiếng"}</button>}
+          <Link href="/ho-so/">Hồ sơ</Link>
         </nav>
       </header>
+
+      {inApp && !started && <p className="story-inapp">Muốn xem mượt nhất: bấm ⋯ rồi chọn “Mở bằng trình duyệt”</p>}
 
       <div className="story-spoken">
         {spoken.map((x) => <p key={x}>{x}</p>)}
@@ -339,14 +363,14 @@ export default function StoryShow() {
       <div className="story-end" ref={ending}>
         <a href="mailto:buihonganhknight2901@gmail.com">buihonganhknight2901@gmail.com</a>
         <p>
-          <button type="button" onClick={start}>Replay</button>
-          <Link href="/ho-so/">Full profile</Link>
+          <button type="button" onClick={start}>Xem lại</button>
+          <Link href="/ho-so/">Hồ sơ</Link>
         </p>
       </div>
 
       {started ? (
         <>
-          <p className="story-hint" ref={hint}>Hold to rewind</p>
+          <p className="story-hint" ref={hint}>Nhấn giữ để tua ngược</p>
           <ol className="story-chapters">
             {CHAPTERS.map((c, i) => (
               <li key={c.label}>
@@ -357,7 +381,7 @@ export default function StoryShow() {
         </>
       ) : (
         <div className="story-start">
-          <button type="button" onClick={start}>Start</button>
+          <button type="button" onClick={start}>Bắt đầu</button>
         </div>
       )}
     </main>

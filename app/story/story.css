@@ -28,3 +28,6 @@
   .story-chapters span { display: none; }
   .story-chapters button[aria-current="true"] span { display: inline; }
 }
+
+.story canvas.story-sparks { pointer-events: none; mix-blend-mode: screen; }
+.story-inapp { position: absolute; left: 16px; right: 16px; bottom: 24px; margin: 0; text-align: center; font-size: 13px; color: #ffd9a8; }

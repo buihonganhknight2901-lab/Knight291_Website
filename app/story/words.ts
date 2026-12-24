@@ -9,16 +9,16 @@ const S = (text: string): Line => ({ text, size: 30, gap: 14 });
 
 export const INTRO: Card = {
   id: "intro", from: -99, to: 0.3, y: 150,
-  lines: [{ text: "Bùi Hồng Anh", size: 96 }, { text: "Photographer", size: 30, gap: 18 }],
+  lines: [{ text: "Bùi Hồng Anh", size: 96 }, { text: "Nhiếp ảnh gia", size: 30, gap: 18 }],
 };
 export const CARDS: Card[] = [
   INTRO,
-  { id: "walk", from: 2.6, to: 7.2, y: 215, lines: [T("A man"), T("is walking."), S("Just another quiet day.")] },
-  { id: "fall", from: 7.5, to: 10.8, y: 215, lines: [T("Did he fall,"), T("or just lie down?"), S("One frame can't tell.")] },
-  { id: "video", from: 11.1, to: 21, y: 200, lines: [T("Sometimes"), T("the machine takes"), T("lying down"), T("for a fall.")] },
-  { id: "vision", from: 22, to: 28.4, y: 200, lines: [T("By day,"), T("I teach machines"), T("to see the world.")] },
-  { id: "teach", from: 29, to: 37.4, y: 200, lines: [T("By evening,"), T("I pass that spark"), T("to young eyes.")] },
-  { id: "photo", from: 38, to: 48.8, y: 62, lines: [T("When the city"), T("lights up,"), T("I wait for light.")] },
+  { id: "walk", from: 2.6, to: 7.2, y: 215, lines: [T("Một người"), T("đang đi."), S("Một ngày bình thường.")] },
+  { id: "fall", from: 7.5, to: 10.8, y: 215, lines: [T("Anh ấy ngã,"), T("hay chỉ ngả lưng?"), S("Một khung hình chưa đủ.")] },
+  { id: "video", from: 11.1, to: 21, y: 200, lines: [T("Có khi"), T("máy tưởng"), T("nằm xuống"), T("là ngã.")] },
+  { id: "vision", from: 22, to: 28.4, y: 200, lines: [T("Ban ngày,"), T("tôi dạy máy móc"), T("nhìn thế giới.")] },
+  { id: "teach", from: 29, to: 37.4, y: 200, lines: [T("Chiều đến,"), T("tôi truyền lửa ấy"), T("cho các em nhỏ.")] },
+  { id: "photo", from: 38, to: 48.8, y: 62, lines: [T("Phố lên đèn,"), T("tôi đợi"), T("ánh sáng.")] },
 ];
 
 export const TITLE_FONT = '600 54px "EB Garamond", Georgia, serif';

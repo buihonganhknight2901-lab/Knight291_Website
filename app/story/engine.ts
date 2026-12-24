@@ -250,7 +250,7 @@ export const PHOTOS: Rect[] = [
 export const FLASHES = [40.2, 41.6, 43];
 export const TEXT_AT = 49; // drone bắt đầu xếp câu kết
 export const END = 54.5; // rồi mới hạ xuống
-export const LAST_LINES = ["And I am still", "learning to see."];
+export const LAST_LINES = ["Và tôi vẫn đang", "học cách nhìn."];
 export const TEXT_FONT = '500 116px "EB Garamond", Georgia, serif';
 
 // chấm đều các điểm bên trong nét chữ để drone đứng vào
@@ -286,8 +286,8 @@ function lettering(): Dot[] {
   });
 }
 export const CHAPTERS = [
-  { t: 0, label: "The fall" }, { t: 10, label: "Demo" }, { t: 21.5, label: "Engineering" }, { t: 28.5, label: "Teaching" },
-  { t: 37.5, label: "Photography" }, { t: TEXT_AT, label: "Finale" },
+  { t: 0, label: "Cú ngã" }, { t: 10, label: "Demo" }, { t: 21.5, label: "Kỹ sư" }, { t: 28.5, label: "Giảng dạy" },
+  { t: 37.5, label: "Nhiếp ảnh" }, { t: TEXT_AT, label: "Lời kết" },
 ];
 
 const BASE_SCENES: Scene[] = [
