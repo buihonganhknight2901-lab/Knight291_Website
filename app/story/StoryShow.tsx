@@ -11,7 +11,9 @@ import "./story.css";
 // hệ số tốc độ của cả màn diễn, nhỏ hơn thì chậm hơn
 const SPEED = 0.7;
 const PHOTO_FILES = [1, 2, 3].map((i) => `anh/0${i}.jpg`);
-const CLIP_FROM = 64, CLIP_TO = 73, CLIP_AT = 11.8;
+// đoạn 9 giây đã cắt sẵn (và cắt khung dọc) từ video gốc, chỉ vài trăm KB nên hiện ngay
+const CLIP_FROM = 0, CLIP_TO = 9, CLIP_AT = 11.8;
+const CHARTS = ["fall-confusion-matrix.png", "fall-overlap.png"];
 
 // bản chữ ẩn cho trình đọc màn hình; chữ nhìn thấy do drone xếp
 const spoken = CARDS.map((c) => c.lines.map((l) => l.text).join(" "));
@@ -38,6 +40,9 @@ export default function StoryShow() {
     setPaused(false);
     const a = audio.current;
     if (a) { a.currentTime = 0; a.volume = 0.75; a.play().catch(() => {}); }
+    // mở khoá video ngay trong lần bấm, để điện thoại cho phép vẽ khung hình sau này
+    const v = video.current;
+    if (v) v.play().then(() => v.pause()).catch(() => {});
   };
 
   const toggle = useCallback(() => {
@@ -90,7 +95,7 @@ export default function StoryShow() {
     const particles = sparks.current ? createParticles(sparks.current, inside ? 20 : phone ? 32 : 72) : null;
     const onMove = (e: PointerEvent) => { pointer.current = e.clientX / window.innerWidth - 0.5; };
     window.addEventListener("pointermove", onMove);
-    let loading = false;
+    const charts = CHARTS.map((src) => { const im = new Image(); im.src = src; return im; });
     let blocks = buildBlocks();
     const born = performance.now();
     let alive = true;
@@ -98,6 +103,8 @@ export default function StoryShow() {
     Promise.all([TEXT_FONT, TITLE_FONT, SUB_FONT].map((f) => document.fonts.load(f, "Bùi Hồng Anh")))
       .then(() => { if (alive) { show = createShow(); blocks = buildBlocks(); } })
       .catch(() => {});
+    const still = document.createElement("canvas");
+    still.width = still.height = 1;
     const images = PHOTO_FILES.map((src) => { const im = new Image(); im.src = src; return im; });
     const sprites = new Map<string, HTMLCanvasElement>();
     const glow = (c: number[]) => {
@@ -184,21 +191,52 @@ export default function StoryShow() {
       const v = video.current;
       const va = ease((t - 11.6) / 0.7) * (1 - ease((t - 21) / 0.5));
       if (v) {
-        // chỉ tải video khi sắp tới đoạn demo, trang mở nhanh hơn
-        if (!loading && t > 4 && c.playing) { loading = true; v.load(); }
         if (va > 0) {
           const want = Math.min(CLIP_TO, CLIP_FROM + Math.max(0, t - CLIP_AT));
-          if (Math.abs(v.currentTime - want) > 0.4 && !v.seeking) v.currentTime = want;
+          if (Math.abs(v.currentTime - want) > 1.2 && !v.seeking) v.currentTime = want;
           v.playbackRate = SPEED;
           if (c.playing && !c.rewind && want < CLIP_TO) { if (v.paused) v.play().catch(() => {}); }
           else v.pause();
+          // giữ lại khung hình gần nhất để khung không bị trống lúc video đang tua
           if (v.readyState >= 2) {
+            if (still.width !== v.videoWidth) { still.width = v.videoWidth; still.height = v.videoHeight; }
+            still.getContext("2d")!.drawImage(v, 0, 0);
+          }
+          if (still.width > 1) {
             g.globalAlpha = va;
-            const sw = v.videoWidth * (406 / 1280);
-            g.drawImage(v, (v.videoWidth - sw) / 2, 0, sw, v.videoHeight, X(VIDEO.x), Y(VIDEO.y), VIDEO.w * s, VIDEO.h * s);
+            g.drawImage(still, X(VIDEO.x), Y(VIDEO.y), VIDEO.w * s, VIDEO.h * s);
           }
         } else v.pause();
       }
+
+      // hai ma trận của bài toán té ngã. Màn ngang: đứng cạnh video ngay từ đầu.
+      // Màn dọc: không đủ chỗ cạnh nhau nên trượt lên che video ở nửa sau cảnh
+      const cw = Math.min(300, W - 40), ch0 = cw * (1155 / 1194), ow = Math.min(440, W - 16), oh = ow * (1353 / 2984);
+      const fitTall = Math.min(1, (H - 76 - Math.max(226, H * 0.29)) / (ch0 + 10 + oh));
+      const top = Math.max(226, H * 0.29);
+      const chartBox = portrait
+        ? [
+          { x: (W - cw * fitTall) / 2, y: top, w: cw * fitTall, h: ch0 * fitTall },
+          { x: (W - ow * fitTall) / 2, y: top + (ch0 + 10) * fitTall, w: ow * fitTall, h: oh * fitTall },
+        ]
+        : [
+          { x: X(368), y: Y(62), w: 272 * s, h: 263 * s },
+          { x: X(350), y: Y(352), w: 300 * s, h: 136 * s },
+        ];
+      charts.forEach((im, i) => {
+        const t0 = (portrait ? 16 : 12.6) + i * 0.8;
+        const a = ease((t - t0) / 0.7) * (1 - ease((t - 21) / 0.5));
+        if (a <= 0 || !im.complete || !im.naturalWidth) return;
+        const b = chartBox[i], y = b.y + (1 - a) * 40 + Math.sin(t * 1.2 + i * 2) * 3, pad = Math.max(3, 5 * s);
+        g.globalAlpha = a;
+        g.shadowColor = "rgba(120,170,255,.75)";
+        g.shadowBlur = 24;
+        g.fillStyle = "#fff";
+        g.fillRect(b.x - pad, y - pad, b.w + 2 * pad, b.h + 2 * pad);
+        g.shadowBlur = 0;
+        g.drawImage(im, b.x, y, b.w, b.h);
+      });
+      g.globalAlpha = 1;
 
       // ba tấm ảnh hiện dần theo từng cú flash rồi ở lại cạnh người chụp.
       // Màn dọc: ảnh đứng bên trái, hai ảnh ngang xếp chồng bên phải, phía trên người chụp
@@ -338,7 +376,7 @@ export default function StoryShow() {
         onContextMenu={(e) => e.preventDefault()}
       />
       <canvas ref={sparks} className="story-sparks" aria-hidden="true" />
-      <video ref={video} src="fall-detection-demo.mp4" muted playsInline preload="none" hidden />
+      <video ref={video} src="fall-clip.mp4" muted playsInline preload="auto" aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
       <audio ref={audio} muted={muted} preload="auto" onLoadedMetadata={() => setMusic(true)}>
         <source src="nhac.mp3" type="audio/mpeg" />
         {/* tệp mp4 cũng được: chỉ phát phần tiếng */}
